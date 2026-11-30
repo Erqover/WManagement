@@ -5,7 +5,7 @@ export default function SaveSlots({ onSelectSlot, onBack }) {
     const [slots, setSlots] = useState({ 1: null, 2: null, 3: null });
     const [confirmingSlot, setConfirmingSlot] = useState(null);
 
-    const loadSlots = () => {
+    const loadSlots = () => { // ładowanie zapisów z backendu
         fetch('http://localhost:5000/api/saves')
             .then((res) => res.json())
             .then((data) => {
@@ -25,12 +25,12 @@ export default function SaveSlots({ onSelectSlot, onBack }) {
     const handleStartSave = async (slotId) => {
         const currentSlot = slots[slotId];
 
-        // Blokada załadowania zapisu z nieprawidłową sumą kontrolną
+        // blokada ładowania uszkodzonego zapisu
         if (currentSlot && currentSlot.is_valid === false) {
             return;
         }
 
-        // Jeżeli klikamy w poprawny slot, który ma już postęp, przechodzimy do gry
+        // wczytanie slotu
         if (currentSlot && currentSlot.save_data && currentSlot.updated_at) {
             onSelectSlot(currentSlot);
             return;
@@ -46,7 +46,7 @@ export default function SaveSlots({ onSelectSlot, onBack }) {
         };
 
         try {
-            const response = await fetch('http://localhost:5000/api/saves/new', {
+            const response = await fetch('http://localhost:5000/api/saves/new', { // wysłanie nowego zapisu
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(newSave),

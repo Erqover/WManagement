@@ -4,7 +4,7 @@ import Clock from './Clock';
 import Summary from './Summary';
 
 const getGameDateObj = (dayNumber) => {
-    const date = new Date(2026, 10, 12);
+    const date = new Date(2026, 10, 12); // data startiwa dla dnia 1
     date.setDate(date.getDate() + (dayNumber - 1));
     return date;
 };
@@ -16,6 +16,7 @@ const formatDate = (dateObj) => {
     return `${day}.${month}.${year}`;
 };
 
+// hardcodowane manifesty
 const MANIFEST_TEMPLATES = [
     {
         carrier: 'CHEM-TRANS',
@@ -55,7 +56,7 @@ const getManifestByIndex = (index) => {
     const template = MANIFEST_TEMPLATES[index % MANIFEST_TEMPLATES.length];
     return {
         ...template,
-        id: `#${903 + index}-CH`,
+        id: `#${903 + index}-CH`, // generowanie numeru manifestu
     };
 };
 
@@ -101,10 +102,10 @@ export default function GameScreen({ saveData, onBackToMenu }) {
     const [manifest, setManifest] = useState(() => getManifestByIndex(0));
 
     // Stan przeciągania i odcisku pieczęci
-    const [draggedStamp, setDraggedStamp] = useState(null); // 'ACCEPTED' | 'REJECTED' | null
-    const [isDragOver, setIsDragOver] = useState(false);
-    const [stampMark, setStampMark] = useState(null); // { type, x, y, angle }
-    const [feedback, setFeedback] = useState(null);
+    const [draggedStamp, setDraggedStamp] = useState(null); // aktualnie trzymany stempel 'ACCEPTED' | 'REJECTED' | null
+    const [isDragOver, setIsDragOver] = useState(false); // czy stempel znajduje sie nad dokumentem
+    const [stampMark, setStampMark] = useState(null); // miejsce odbicia pieczątki { type, x, y, angle }
+    const [feedback, setFeedback] = useState(null); // komunikat
 
     const manifestRef = useRef(null);
 
@@ -171,7 +172,7 @@ export default function GameScreen({ saveData, onBackToMenu }) {
     // Rozpoczęcie przeciągania stempla z tacki
     const handleDragStart = (e, stampType) => {
         if (stampMark) {
-            e.preventDefault();
+            e.preventDefault(); // blokowanie przeciągania gdy dokument jest podbity
             return;
         }
         setDraggedStamp(stampType);
@@ -179,13 +180,12 @@ export default function GameScreen({ saveData, onBackToMenu }) {
         e.dataTransfer.effectAllowed = 'move';
     };
 
-    // Zakończenie przeciągania
     const handleDragEnd = () => {
         setDraggedStamp(null);
         setIsDragOver(false);
     };
 
-    // Stempel znajduje się nad kartką manifestu
+    // stempel znajduje się nad kartką manifestu
     const handleDragOver = (e) => {
         e.preventDefault();
         e.dataTransfer.dropEffect = 'move';
@@ -193,14 +193,14 @@ export default function GameScreen({ saveData, onBackToMenu }) {
             setIsDragOver(true);
         }
     };
-
+    // reset wartości przy wyjechaniu za dokument
     const handleDragLeave = () => {
         setIsDragOver(false);
     };
 
-    // Upuszczenie stempla na kartkę manifestu
+    // upuszczenie stempla na kartkę manifestu
     const handleDropOnManifest = (e) => {
-        e.preventDefault();
+        e.preventDefault(); // inaczej nie działa
         setIsDragOver(false);
 
         const chosenDecision =
@@ -209,7 +209,7 @@ export default function GameScreen({ saveData, onBackToMenu }) {
 
         if (!chosenDecision || stampMark) return;
 
-        // Obliczenie pozycji odbicia pieczęci wewnątrz kartki
+        // obliczenie pozycji odbicia pieczęci wewnątrz kartki
         const rect = manifestRef.current.getBoundingClientRect();
         const stampWidth = 150;
         const stampHeight = 56;
@@ -227,12 +227,12 @@ export default function GameScreen({ saveData, onBackToMenu }) {
             angle: randomAngle,
         });
 
-        // Weryfikacja decyzji z zasadami
+        // weryfikacja decyzji z zasadami
         const { isValid, errors } = validateManifest(manifest, gameDateObj);
         const playerAccepted = chosenDecision === 'ACCEPTED';
         const isCorrect = playerAccepted === isValid;
 
-        if (isCorrect) {
+        if (isCorrect) { // dodanie kasy za decyzje, wyświetlenie komuniatu
             setMoney((prev) => prev + 50);
             setFeedback({
                 type: 'success',
@@ -251,14 +251,7 @@ export default function GameScreen({ saveData, onBackToMenu }) {
         }
     };
 
-    const handleStampClickHint = () => {
-        if (!shiftStarted) {
-            setFeedback({
-                type: 'hint',
-                message: 'NAJPIERW KLIKNIJ "NASTĘPNA DOSTAWA", ABY ROZPOCZĄĆ ZMIANĘ',
-            });
-            return;
-        }
+    const handleStampClickHint = () => { // wyświetlanie komunikatu przy kliknięciu
         if (stampMark) return;
         setFeedback({
             type: 'hint',
@@ -266,7 +259,7 @@ export default function GameScreen({ saveData, onBackToMenu }) {
         });
     };
 
-    const handleNextDelivery = () => {
+    const handleNextDelivery = () => { // pobranie i wyświetlenie nowego manifestu
         const nextIndex = manifestIndex + 1;
         setManifestIndex(nextIndex);
         setManifest(getManifestByIndex(nextIndex));

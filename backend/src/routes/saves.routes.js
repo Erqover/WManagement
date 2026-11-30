@@ -5,13 +5,13 @@ const crypto = require('crypto');
 
 const router = express.Router();
 
-// Ustawienie ścieżki do pliku json z danymi zapisu
+// save path
 const SAVES_PATH = path.join(__dirname, '../../data/saves.json');
 
-// Klucz podpisu sumy kontrolnej (można nadpisać zmienną środowiskową SAVE_CHECKSUM_SECRET)
+// checksum key
 const CHECKSUM_SECRET = process.env.SAVE_CHECKSUM_SECRET || 'chemzero-hazmat-integrity-key-v1';
 
-// Deterministyczna serializacja obiektu (sortowanie kluczy)
+// przerobienie danych na string do obliczenia sumy kontrolnej
 const canonicalStringify = (value) => {
     if (value === null || typeof value !== 'object') {
         return JSON.stringify(value);
@@ -26,7 +26,7 @@ const canonicalStringify = (value) => {
     return `{${entries.join(',')}}`;
 };
 
-// Obliczanie sumy kontrolnej HMAC-SHA256 dla slotu
+// obliczanie sumy kontrolnej dla zapisu
 const calculateSaveChecksum = ({ slot_id, save_data, updated_at }) => {
     const payload = canonicalStringify({
         slot_id: Number(slot_id),
@@ -40,13 +40,13 @@ const calculateSaveChecksum = ({ slot_id, save_data, updated_at }) => {
         .digest('hex');
 };
 
-// Weryfikacja sumy kontrolnej przy ładowaniu zapisu
+// weryfikacja sumy kontrolnej przy wczytywaniu zapisu
 const verifySaveChecksum = (slot) => {
-    // Pusty / zresetowany slot nie posiada jeszcze zapisanego stanu gry
+    // sprawadzanie czy slot nie jest pusty
     if (!slot || !slot.updated_at) {
         return true;
     }
-
+    // sprawdzanie czy klucz jest poprawnej długości
     if (typeof slot.checksum !== 'string' || slot.checksum.length !== 64) {
         return false;
     }
@@ -62,18 +62,18 @@ const verifySaveChecksum = (slot) => {
     return crypto.timingSafeEqual(actualBuffer, expectedBuffer);
 };
 
-// Funkcja pomocnicza do odczytu pliku
+// odczyt z pliku
 const readSaves = async () => {
     const data = await fs.readFile(SAVES_PATH, 'utf-8');
     return JSON.parse(data);
 };
 
-// Funkcja do zapisu pliku save'ów
+// zapis do pliku
 const writeSaves = async (data) => {
     await fs.writeFile(SAVES_PATH, JSON.stringify(data, null, 2), 'utf-8');
 };
 
-// Pobranie wszystkich slotów wraz z weryfikacją sumy kontrolnej - GET /api/saves
+// pobieranie zapisów
 router.get('/', async (req, res) => {
     try {
         const saves = await readSaves();
@@ -83,7 +83,7 @@ router.get('/', async (req, res) => {
                 console.warn(`[WARN] Wykryto niezgodność sumy kontrolnej w slocie ${slot.slot_id}`);
             }
             return {
-                ...slot,
+                ...slot, // kopiowanie wszystkich danuch z slotu
                 is_valid: isValid,
             };
         });
@@ -93,7 +93,7 @@ router.get('/', async (req, res) => {
     }
 });
 
-// Pobranie konkretnego slotu z blokadą w przypadku błędnej sumy - GET /api/saves/:id
+// pobieranie jednego slotu
 router.get('/:id', async (req, res) => {
     try {
         const slotId = Number(req.params.id);
@@ -104,6 +104,7 @@ router.get('/:id', async (req, res) => {
             return res.status(404).json({ error: 'Nieprawidłowy slot' });
         }
 
+        // blokowanie slotu
         if (!verifySaveChecksum(slot)) {
             return res.status(422).json({
                 error: 'Nieprawidłowa suma kontrolna zapisu — plik został zmodyfikowany lub uszkodzony',
@@ -118,7 +119,7 @@ router.get('/:id', async (req, res) => {
     }
 });
 
-// POST /api/saves/new - utworzenie / nadpisanie zapisu w slocie z obliczeniem sumy kontrolnej
+// POST /api/saves/new - stworzenie nowego save'a
 router.post('/new', async (req, res) => {
     try {
         const slot_id = Number(req.body.slot_id);
@@ -158,7 +159,7 @@ router.post('/new', async (req, res) => {
     }
 });
 
-// Usunięcie save'a - DELETE /api/saves/:id
+// usunięcie save'a - DELETE /api/saves/:id
 router.delete('/:id', async (req, res) => {
     try {
         const slotId = Number(req.params.id);
@@ -169,7 +170,7 @@ router.delete('/:id', async (req, res) => {
             return res.status(404).json({ error: 'Nieprawidłowy slot' });
         }
 
-        // Resetujemy dane w slocie oraz zerujemy sumę kontrolną
+        // przypisanie danych domyślnych
         saves[slotIndex] = {
             slot_id: slotId,
             save_data: { day: 1, money: 0, unlocked_tools: [] },
