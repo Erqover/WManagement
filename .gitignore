@@ -26,5 +26,4 @@ dist-ssr
 
 .dumpsavetable
 
-# game saves
-backend/data/saves.json
+saves.json

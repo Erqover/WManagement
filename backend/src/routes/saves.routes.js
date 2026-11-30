@@ -2,6 +2,9 @@ const express = require('express');
 const fs = require('fs/promises');
 const path = require('path');
 const crypto = require('crypto');
+const wasm_test = require('../../../wasm/wasm_test');
+
+console.log(wasm_test.add(1n, 2n));
 
 const router = express.Router();
 
