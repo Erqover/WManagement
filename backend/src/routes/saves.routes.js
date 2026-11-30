@@ -2,11 +2,11 @@ const express = require('express');
 const fs = require('fs/promises');
 const path = require('path');
 const crypto = require('crypto');
-const wasm_test = require('../../../wasm/wasm_test');
-
-console.log(wasm_test.add(1n, 2n));
+const wasm_test = require('../../wasm/wasm_saves/wasm_saves');
 
 const router = express.Router();
+
+console.log(wasm_test.add(1n, 3n));
 
 // save path
 const SAVES_PATH = path.join(__dirname, '../../data/saves.json');

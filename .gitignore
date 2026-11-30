@@ -27,3 +27,5 @@ dist-ssr
 .dumpsavetable
 
 saves.json
+backend/wasm_rust/saves/target/
+wasm_rust/saves/target/
