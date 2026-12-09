@@ -90,6 +90,10 @@ export default function GameScreen({ saveData, onBackToMenu }) {
     const [currentDay, setCurrentDay] = useState(saveData?.save_data?.day ?? 1);
     const [money, setMoney] = useState(saveData?.save_data?.money ?? 0);
 
+    //Ilosc poprawnych i blednych decyzji
+    const [correctDecisions, setCorrectDecisions] = useState(0);
+    const [incorrectDecisions, setIncorrectDecisions] = useState(0);
+
     //Czy gracz kliknął "NASTĘPNA DOSTAWA" i uruchomił zegar
     const [shiftStarted, setShiftStarted] = useState(false);
     const [noteSlidingOut, setNoteSlidingOut] = useState(false);
@@ -130,7 +134,7 @@ export default function GameScreen({ saveData, onBackToMenu }) {
             .catch((err) => console.error('Błąd pobierania danych', err));
     }, [currentDay]);
 
-    const handleStartNextDay = async () => {
+    const handleStartNextDay = async (newMoney) => {
         const nextDay = currentDay + 1;
 
         if (saveData?.slot_id) {
@@ -142,7 +146,7 @@ export default function GameScreen({ saveData, onBackToMenu }) {
                         slot_id: saveData.slot_id,
                         save_data: {
                             day: nextDay,
-                            money: money,
+                            money: newMoney,
                             unlocked_tools: saveData?.save_data?.unlocked_tools ?? [],
                         },
                     }),
@@ -152,7 +156,12 @@ export default function GameScreen({ saveData, onBackToMenu }) {
             }
         }
 
+        setMoney(newMoney);
         setCurrentDay(nextDay);
+
+        setCorrectDecisions(0);
+        setIncorrectDecisions(0);
+
         setShiftStarted(false);
         setNoteSlidingOut(false);
         setStampMark(null);
@@ -233,6 +242,7 @@ export default function GameScreen({ saveData, onBackToMenu }) {
         const isCorrect = playerAccepted === isValid;
 
         if (isCorrect) { // dodanie kasy za decyzje, wyświetlenie komuniatu
+            setCorrectDecisions((prev) => prev + 1);
             setMoney((prev) => prev + 50);
             setFeedback({
                 type: 'success',
@@ -241,6 +251,7 @@ export default function GameScreen({ saveData, onBackToMenu }) {
                     : `DECYZJA POPRAWNA (+50 $) — ODRZUCONO: ${errors.join(', ')}`,
             });
         } else {
+            setIncorrectDecisions((prev) => prev + 1);
             setMoney((prev) => prev - 30);
             setFeedback({
                 type: 'error',
@@ -273,6 +284,8 @@ export default function GameScreen({ saveData, onBackToMenu }) {
             <Summary
                 day={currentDay}
                 money={money}
+                correctDecisions={correctDecisions}
+                incorrectDecisions={incorrectDecisions}
                 onNextDay={handleStartNextDay}
             />
         );

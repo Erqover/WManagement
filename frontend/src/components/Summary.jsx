@@ -2,8 +2,15 @@ import React from "react";
 import "../styles/Summary.css";
 
 const baseSalary = 100;
+const correctDecision = 50;
+const incorrectDecision = 30;
 
-export default function Summary({ day, money, onNextDay }) {
+export default function Summary({ day, money, correctDecisions, incorrectDecisions, onNextDay }) {
+    const sumCorrectDecisions = correctDecisions * correctDecision;
+    const sumIncorrectDecisions = incorrectDecisions * incorrectDecision;
+    const sumEarned = baseSalary + sumCorrectDecisions;
+    const sum = baseSalary + sumCorrectDecisions - sumIncorrectDecisions;
+
     return (
         <div className="summary-screen">
             <div className="summary-panel">
@@ -18,37 +25,33 @@ export default function Summary({ day, money, onNextDay }) {
                         <span className="val-neutral">{baseSalary}</span>
                     </div>
                     <div className="summary-row">
-                        <span>Udane przyjecia (liczba)</span>
-                        <span className="val-positive">0</span>
+                        <span>Poprawne decyzje ({correctDecisions})</span>
+                        <span className="val-positive">{sumCorrectDecisions}</span>
                     </div>
                     <div className="summary-row">
-                        <span>Poprawne odrzucenia (liczba)</span>
-                        <span className="val-positive">0</span>
-                    </div>
-                    <div className="summary-row">
-                        <span>Kary (liczba)</span>
-                        <span className="val-negative">0</span>
+                        <span>Błędne decyzje ({incorrectDecisions})</span>
+                        <span className="val-negative">{sumIncorrectDecisions}</span>
                     </div>
                 </div>
 
                 <div className="summary-totals">
                     <div className="summary-row">
                         <span>Suma zarobiona</span>
-                        <span className="val-positive">0</span>
+                        <span className="val-positive">{sumEarned}</span>
                     </div>
                     <div className="summary-row">
                         <span>Koszty</span>
-                        <span className="val-negative">0</span>
+                        <span className="val-negative">{sumIncorrectDecisions}</span>
                     </div>
                     <div className="summary-row summary-balance">
                         <span>Saldo</span>
-                        <span className="val-balance">{money + baseSalary}</span>
+                        <span className="val-balance">{sum}</span>
                     </div>
                 </div>
 
                 <button
                     className="pixel-btn pixel-btn-primary summary-next-btn"
-                    onClick={onNextDay}
+                    onClick={() => onNextDay(sum)}
                 >
                     Zacznij dzien {day + 1}
                 </button>

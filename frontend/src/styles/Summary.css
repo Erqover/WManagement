@@ -132,7 +132,11 @@
     box-shadow: 2px 2px 0px #000;
 }
 
-.summary-next-btn {
+.summary-panel .summary-next-btn {
     width: 100%;
     margin-top: 8px;
+    font-family: 'VT323', monospace;
+    font-size: 28px;
+    align-items: center;
+    margin: 5px;
 }
