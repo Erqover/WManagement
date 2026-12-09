@@ -26,5 +26,6 @@ dist-ssr
 
 .dumpsavetable
 
-# game saves
-backend/data/saves.json
+saves.json
+backend/wasm_rust/saves/target/
+wasm_rust/saves/target/

@@ -1,0 +1,9 @@
+{
+  "name": "wasm_saves",
+  "version": "0.1.0",
+  "files": [
+    "wasm_saves_bg.wasm",
+    "wasm_saves.js"
+  ],
+  "main": "wasm_saves.js"
+}

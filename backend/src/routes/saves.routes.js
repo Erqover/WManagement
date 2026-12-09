@@ -2,188 +2,181 @@ const express = require('express');
 const fs = require('fs/promises');
 const path = require('path');
 const crypto = require('crypto');
+const {
+    verify_all_saves,
+    get_verified_slot,
+    create_new_save,
+    delete_save,
+} = require('../../wasm/wasm_saves');
 
 const router = express.Router();
 
-// save path
 const SAVES_PATH = path.join(__dirname, '../../data/saves.json');
+const DATA_DIR = path.dirname(SAVES_PATH);
+const SAVES_BASENAME = path.basename(SAVES_PATH);
+const CHECKSUM_SECRET = process.env.SAVE_CHECKSUM_SECRET;
 
-// checksum key
-const CHECKSUM_SECRET = process.env.SAVE_CHECKSUM_SECRET || 'chemzero-hazmat-integrity-key-v1';
+let transactionQueue = Promise.resolve();
 
-// przerobienie danych na string do obliczenia sumy kontrolnej
-const canonicalStringify = (value) => {
-    if (value === null || typeof value !== 'object') {
-        return JSON.stringify(value);
-    }
-    if (Array.isArray(value)) {
-        return `[${value.map(canonicalStringify).join(',')}]`;
-    }
-    const sortedKeys = Object.keys(value).sort();
-    const entries = sortedKeys.map(
-        (key) => `${JSON.stringify(key)}:${canonicalStringify(value[key])}`
+const withTransaction = (work) => {
+    const next = transactionQueue.then(() => work());
+    // Zapobiega zablokowaniu kolejki w razie błędu poprzedniej transakcji
+    transactionQueue = next.catch(() => {});
+    return next;
+};
+
+const atomicDurableWrite = async (targetPath, content) => {
+    const parentDir = path.dirname(targetPath);
+    const tempPath = path.join(
+        parentDir,
+        `.${path.basename(targetPath)}.${process.pid}.${crypto.randomUUID()}.tmp`
     );
-    return `{${entries.join(',')}}`;
-};
 
-// obliczanie sumy kontrolnej dla zapisu
-const calculateSaveChecksum = ({ slot_id, save_data, updated_at }) => {
-    const payload = canonicalStringify({
-        slot_id: Number(slot_id),
-        save_data,
-        updated_at,
-    });
+    let fileHandle;
+    try {
+        fileHandle = await fs.open(tempPath, 'wx');
+        await fileHandle.writeFile(content, 'utf-8');
 
-    return crypto
-        .createHmac('sha256', CHECKSUM_SECRET)
-        .update(payload, 'utf8')
-        .digest('hex');
-};
+        await fileHandle.sync();
+        await fileHandle.close();
+        fileHandle = undefined;
 
-// weryfikacja sumy kontrolnej przy wczytywaniu zapisu
-const verifySaveChecksum = (slot) => {
-    // sprawadzanie czy slot nie jest pusty
-    if (!slot || !slot.updated_at) {
-        return true;
+        await fs.rename(tempPath, targetPath);
+
+        if (process.platform !== 'win32') {
+            const dirHandle = await fs.open(parentDir, 'r');
+            try {
+                await dirHandle.sync();
+            } finally {
+                await dirHandle.close();
+            }
+        }
+    } catch (err) {
+        if (fileHandle) {
+            await fileHandle.close().catch(() => {});
+        }
+        await fs.unlink(tempPath).catch(() => {});
+        throw err;
     }
-    // sprawdzanie czy klucz jest poprawnej długości
-    if (typeof slot.checksum !== 'string' || slot.checksum.length !== 64) {
-        return false;
+};
+
+const cleanupOrphanedTempFiles = async () => {
+    try {
+        const entries = await fs.readdir(DATA_DIR);
+        const prefix = `.${SAVES_BASENAME}.`;
+        for (const name of entries) {
+            if (name.startsWith(prefix) && name.endsWith('.tmp')) {
+                await fs.unlink(path.join(DATA_DIR, name)).catch(() => {});
+            }
+        }
+    } catch {
     }
-
-    const expectedChecksum = calculateSaveChecksum(slot);
-    const actualBuffer = Buffer.from(slot.checksum, 'hex');
-    const expectedBuffer = Buffer.from(expectedChecksum, 'hex');
-
-    if (actualBuffer.length !== expectedBuffer.length) {
-        return false;
-    }
-
-    return crypto.timingSafeEqual(actualBuffer, expectedBuffer);
 };
 
-// odczyt z pliku
-const readSaves = async () => {
-    const data = await fs.readFile(SAVES_PATH, 'utf-8');
-    return JSON.parse(data);
-};
+cleanupOrphanedTempFiles();
 
-// zapis do pliku
-const writeSaves = async (data) => {
-    await fs.writeFile(SAVES_PATH, JSON.stringify(data, null, 2), 'utf-8');
-};
+const readSavesRaw = () => fs.readFile(SAVES_PATH, 'utf-8');
 
-// pobieranie zapisów
+// GET /api/saves
 router.get('/', async (req, res) => {
     try {
-        const saves = await readSaves();
-        const verifiedSaves = saves.map((slot) => {
-            const isValid = verifySaveChecksum(slot);
-            if (!isValid) {
+        await transactionQueue;
+        const rawJson = await readSavesRaw();
+        const verifiedSaves = verify_all_saves(rawJson, CHECKSUM_SECRET);
+
+        for (const slot of verifiedSaves) {
+            if (!slot.is_valid) {
                 console.warn(`[WARN] Wykryto niezgodność sumy kontrolnej w slocie ${slot.slot_id}`);
             }
-            return {
-                ...slot, // kopiowanie wszystkich danuch z slotu
-                is_valid: isValid,
-            };
-        });
+        }
+
         res.json(verifiedSaves);
     } catch (err) {
         res.status(500).json({ error: 'Nie udało się odczytać zapisów' });
     }
 });
 
-// pobieranie jednego slotu
+// GET /api/saves/:id
 router.get('/:id', async (req, res) => {
+    const slotId = Number(req.params.id);
+    if (!Number.isInteger(slotId) || slotId < 0) {
+        return res.status(404).json({ error: 'Nieprawidłowy slot' });
+    }
+
     try {
-        const slotId = Number(req.params.id);
-        const saves = await readSaves();
-        const slot = saves.find((s) => s.slot_id === slotId);
-
-        if (!slot) {
-            return res.status(404).json({ error: 'Nieprawidłowy slot' });
-        }
-
-        // blokowanie slotu
-        if (!verifySaveChecksum(slot)) {
-            return res.status(422).json({
-                error: 'Nieprawidłowa suma kontrolna zapisu — plik został zmodyfikowany lub uszkodzony',
-                slot_id: slotId,
-                is_valid: false,
-            });
-        }
-
-        res.json({ ...slot, is_valid: true });
+        await transactionQueue;
+        const rawJson = await readSavesRaw();
+        const slot = get_verified_slot(rawJson, slotId, CHECKSUM_SECRET);
+        res.json(slot);
     } catch (err) {
+        if (err && err.status) {
+            return res.status(err.status).json(err.body);
+        }
         res.status(500).json({ error: 'Nie udało się odczytać zapisu' });
     }
 });
 
-// POST /api/saves/new - stworzenie nowego save'a
+// POST /api/saves/new - transakcyjny zapis slotu
 router.post('/new', async (req, res) => {
+    const slotId = Number(req.body.slot_id);
+    const saveData = req.body.save_data;
+
+    if (!saveData || typeof saveData !== 'object' || Array.isArray(saveData)) {
+        return res.status(400).json({ error: 'Nieprawidłowe dane zapisu' });
+    }
+
+    if (!Number.isInteger(slotId) || slotId < 0) {
+        return res.status(404).json({ error: 'Nieprawidłowy slot' });
+    }
+
     try {
-        const slot_id = Number(req.body.slot_id);
-        const save_data = req.body.save_data;
+        const response = await withTransaction(async () => {
+            const rawJson = await readSavesRaw();
+            const updatedAt = new Date().toISOString();
 
-        if (!save_data || typeof save_data !== 'object') {
-            return res.status(400).json({ error: 'Nieprawidłowe dane zapisu' });
-        }
+            const { updated_saves_json, response: slotResponse } = create_new_save(
+                rawJson,
+                slotId,
+                saveData,
+                updatedAt,
+                CHECKSUM_SECRET
+            );
 
-        const saves = await readSaves();
-        const slotIndex = saves.findIndex((s) => s.slot_id === slot_id);
-
-        if (slotIndex === -1) {
-            return res.status(404).json({ error: 'Nieprawidłowy slot' });
-        }
-
-        const updated_at = new Date().toISOString();
-        const checksum = calculateSaveChecksum({
-            slot_id,
-            save_data,
-            updated_at,
+            await atomicDurableWrite(SAVES_PATH, updated_saves_json);
+            return slotResponse;
         });
 
-        saves[slotIndex] = {
-            ...saves[slotIndex],
-            slot_id,
-            save_data,
-            updated_at,
-            checksum,
-        };
-
-        await writeSaves(saves);
-        console.log('[DEBUG] Zapisano slot z sumą kontrolną:', saves[slotIndex]);
-        res.json({ ...saves[slotIndex], is_valid: true });
+        console.log('[DEBUG] Zapisano slot:', response);
+        res.json(response);
     } catch (err) {
+        if (err && err.status) {
+            return res.status(err.status).json(err.body);
+        }
         res.status(500).json({ error: 'Błąd podczas zapisywania danych' });
     }
 });
 
-// usunięcie save'a - DELETE /api/saves/:id
+// DELETE /api/saves/:id - transakcyjne czyszczenie slotu
 router.delete('/:id', async (req, res) => {
+    const slotId = Number(req.params.id);
+    if (!Number.isInteger(slotId) || slotId < 0) {
+        return res.status(404).json({ error: 'Nieprawidłowy slot' });
+    }
+
     try {
-        const slotId = Number(req.params.id);
-        const saves = await readSaves();
-        const slotIndex = saves.findIndex((s) => s.slot_id === slotId);
+        const response = await withTransaction(async () => {
+            const rawJson = await readSavesRaw();
+            const { updated_saves_json, response: deleteResponse } = delete_save(rawJson, slotId);
 
-        if (slotIndex === -1) {
-            return res.status(404).json({ error: 'Nieprawidłowy slot' });
-        }
-
-        // przypisanie danych domyślnych
-        saves[slotIndex] = {
-            slot_id: slotId,
-            save_data: { day: 1, money: 0, unlocked_tools: [] },
-            updated_at: null,
-            checksum: null,
-        };
-
-        await writeSaves(saves);
-        res.json({
-            message: 'Zapis usunięty pomyślnie',
-            slot: { ...saves[slotIndex], is_valid: true },
+            await atomicDurableWrite(SAVES_PATH, updated_saves_json);
+            return deleteResponse;
         });
+
+        res.json(response);
     } catch (err) {
+        if (err && err.status) {
+            return res.status(err.status).json(err.body);
+        }
         res.status(500).json({ error: 'Błąd podczas usuwania danych' });
     }
 });
