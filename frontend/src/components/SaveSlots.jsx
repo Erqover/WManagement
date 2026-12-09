@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import './MainMenu.css';
+import '../styles/MainMenu.css';
 
 export default function SaveSlots({ onSelectSlot, onBack }) {
     const [slots, setSlots] = useState({ 1: null, 2: null, 3: null });
@@ -134,8 +134,8 @@ export default function SaveSlots({ onSelectSlot, onBack }) {
                                         {isCorrupted
                                             ? '[!] BŁĄD SUMY KONTROLNEJ — ZAPIS USZKODZONY'
                                             : hasData
-                                              ? `DZIEŃ: ${save.save_data.day} | SALDO: ${save.save_data.money} $`
-                                              : '[ PUSTY SLOT ]'}
+                                                ? `DZIEŃ: ${save.save_data.day} | SALDO: ${save.save_data.money} $`
+                                                : '[ PUSTY SLOT ]'}
                                     </div>
                                 </button>
 

@@ -1,10 +1,10 @@
 import React from "react";
-import "./Summary.css";
+import "../styles/Summary.css";
 
 const baseSalary = 100;
 
-export default function Summary({day, money, onNextDay}){
-    return(
+export default function Summary({ day, money, onNextDay }) {
+    return (
         <div className="summary-screen">
             <div className="summary-panel">
                 <div className="summary-header">
@@ -46,7 +46,7 @@ export default function Summary({day, money, onNextDay}){
                     </div>
                 </div>
 
-                <button 
+                <button
                     className="pixel-btn pixel-btn-primary summary-next-btn"
                     onClick={onNextDay}
                 >

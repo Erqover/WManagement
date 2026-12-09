@@ -1,5 +1,5 @@
 import React from 'react';
-import './MainMenu.css';
+import '../styles/MainMenu.css';
 
 export default function MainMenu({ onNewGame }) {
     const handleQuit = () => {

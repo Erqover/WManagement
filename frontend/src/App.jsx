@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import MainMenu from './MainMenu';
 import SaveSlots from './SaveSlots';
-import GameScreen from './GameScreen';
+import GameScreen from './components/GameScreen';
 
 export default function App() {
     const [screen, setScreen] = useState('MAIN_MENU');

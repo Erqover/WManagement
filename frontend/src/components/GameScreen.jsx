@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
-import './GameScreen.css';
+import '../styles/GameScreen.css';
 import Clock from './Clock';
 import Summary from './Summary';
 
