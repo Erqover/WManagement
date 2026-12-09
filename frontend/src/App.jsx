@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import MainMenu from './MainMenu';
-import SaveSlots from './SaveSlots';
+import MainMenu from './components/MainMenu';
+import SaveSlots from './components/SaveSlots';
 import GameScreen from './components/GameScreen';
 
 export default function App() {
