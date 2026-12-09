@@ -67,6 +67,6 @@
 **aby** poznać wynik swojej pracy i skutki nałożonych kar lub premii.
 
 **Kryteria Akceptacji:**
-* **Given:** Licznik czasu bieżącego dnia osiągnął wartość 0:00.
+* **Given:** Licznik czasu bieżącego dnia osiągnął wartość 12:00.
 * **When:** System automatycznie blokuje stemplowanie i zamyka widok roboczy.
 * **Then:** Wyświetla się ekran podsumowujący (Raport Końcowy) prezentujący: płacę bazową, premię za bezbłędne przyjęcia, potrącenia za przepuszczone anomalie oraz sumaryczne saldo przechodzące na kolejny dzień.

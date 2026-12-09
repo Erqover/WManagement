@@ -7,7 +7,7 @@ function Clock({ isRunning, onEnd }) {
         if (!isRunning) return;
 
         const start = performance.now();
-        const duration = 0 * 60 * 1000;
+        const duration = 5 * 60 * 1000;
         const virtTime = 6 * 60;
 
         const interval = setInterval(() => {
