@@ -1,15 +1,16 @@
 import React from "react";
 import "../styles/Summary.css";
-
-const baseSalary = 100;
-const correctDecision = 50;
-const incorrectDecision = 30;
+import { calculateShiftSummary } from "../utils/gameLogic";
 
 export default function Summary({ day, money, correctDecisions, incorrectDecisions, onNextDay }) {
-    const sumCorrectDecisions = correctDecisions * correctDecision;
-    const sumIncorrectDecisions = incorrectDecisions * incorrectDecision;
-    const sumEarned = baseSalary + sumCorrectDecisions;
-    const sum = baseSalary + sumCorrectDecisions - sumIncorrectDecisions;
+    const {
+        baseSalary,
+        sumCorrectDecisions,
+        sumIncorrectDecisions,
+        sumEarned,
+        bonus,
+        sum,
+    } = calculateShiftSummary(correctDecisions, incorrectDecisions);
 
     return (
         <div className="summary-screen">
@@ -31,6 +32,10 @@ export default function Summary({ day, money, correctDecisions, incorrectDecisio
                     <div className="summary-row">
                         <span>Błędne decyzje ({incorrectDecisions})</span>
                         <span className="val-negative">{sumIncorrectDecisions}</span>
+                    </div>
+                    <div className="summary-row">
+                        <span>Premia za bezbłędne decyzje</span>
+                        <span className="val-positive">{bonus}</span>
                     </div>
                 </div>
 
@@ -59,3 +64,4 @@ export default function Summary({ day, money, correctDecisions, incorrectDecisio
         </div>
     );
 }
+

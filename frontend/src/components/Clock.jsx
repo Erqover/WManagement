@@ -1,42 +1,33 @@
 import React, { useState, useEffect } from "react";
+import {
+    SHIFT_START_MINUTES,
+    SHIFT_DURATION_MS,
+    calculateClockState,
+    formatClockTime,
+} from "../utils/clockLogic";
 
 function Clock({ isRunning, onEnd }) {
-    const [time, setTime] = useState(6 * 60);
+    const [time, setTime] = useState(SHIFT_START_MINUTES);
 
     useEffect(() => {
         if (!isRunning) return;
 
         const start = performance.now();
-        const duration = 5 * 60 * 1000;
-        const virtTime = 6 * 60;
-
         const interval = setInterval(() => {
             const elapsed = performance.now() - start;
+            const { timeMinutes, isEnded } = calculateClockState(elapsed, SHIFT_DURATION_MS);
 
-            if (elapsed >= duration) {
-                setTime(12 * 60);
+            setTime(timeMinutes);
+            if (isEnded) {
                 clearInterval(interval);
                 onEnd();
-                return;
             }
-
-            const minutes = Math.floor((elapsed / duration) * virtTime);
-
-            setTime(6 * 60 + minutes);
-
         }, 100);
 
         return () => clearInterval(interval);
     }, [isRunning, onEnd]);
 
-    const hours = Math.floor(time / 60);
-    const minutes = time % 60;
-
-    return (
-        <span>
-            TIME: {String(hours).padStart(2, "0")}:{String(minutes).padStart(2, "0")} AM
-        </span>
-    );
+    return <span>{formatClockTime(time)}</span>;
 }
 
 export default Clock;

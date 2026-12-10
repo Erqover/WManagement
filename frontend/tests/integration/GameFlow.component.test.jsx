@@ -71,7 +71,7 @@ describe('Testy komponentowe: Współpraca GameScreen <-> Clock <-> Summary', ()
         expect(screen.getByText(/DELIVERY MANIFEST #903-CH/i)).toBeInTheDocument();
     });
 
-    it('zakończenie dnia przez Clock otwiera Summary z bilansem i przenosi saldo na Dzień 2', async () => {
+    it('zakończenie dnia przez Clock otwiera Summary z bilansem (w tym premią 150) i przenosi saldo na Dzień 2', async () => {
         const mockSave = {
             slot_id: 1,
             save_data: { day: 1, money: 0, unlocked_tools: [] },
@@ -88,7 +88,7 @@ describe('Testy komponentowe: Współpraca GameScreen <-> Clock <-> Summary', ()
             vi.advanceTimersByTime(600);
         });
 
-        // 2. Odrzucenie wadliwego manifestu #903-CH (+50 $)
+        // 2. Bezbłędne odrzucenie wadliwego manifestu #903-CH (+50 $)
         const manifestDoc = screen.getByText(/DELIVERY MANIFEST #903-CH/i).closest('.manifest-document');
         const rejectStamp = screen.getByRole('button', { name: /ODRZUĆ/i });
 
@@ -103,13 +103,14 @@ describe('Testy komponentowe: Współpraca GameScreen <-> Clock <-> Summary', ()
 
         expect(screen.getByText(/DECYZJA POPRAWNA \(\+50 \$\)/i)).toBeInTheDocument();
 
-        // 3. Wyzwolenie końca dnia -> render komponentu Summary z danymi z GameScreen
+        // 3. Wyzwolenie końca dnia -> render komponentu Summary z premią za bezbłędne decyzje
         fireEvent.click(screen.getByTestId('trigger-day-end'));
 
         expect(screen.getByText('RAPORT KONCA ZMIANY')).toBeInTheDocument();
         expect(screen.getByText('Dzień 1 zakonczony')).toBeInTheDocument();
         expect(screen.getByText('Poprawne decyzje (1)')).toBeInTheDocument();
-        expect(view.container.querySelector('.val-balance')).toHaveTextContent('150');
+        expect(screen.getByText('Premia za bezbłędne decyzje')).toBeInTheDocument();
+        expect(view.container.querySelector('.val-balance')).toHaveTextContent('300'); // 100 bazowe + 50 decyzja + 150 premia
 
         // 4. Przejście do Dnia 2 z poziomu Summary
         await act(async () => {
@@ -117,6 +118,6 @@ describe('Testy komponentowe: Współpraca GameScreen <-> Clock <-> Summary', ()
         });
 
         expect(screen.getByText(/DAY 02/i)).toBeInTheDocument();
-        expect(screen.getByText(/SALDO: 150 \$/i)).toBeInTheDocument();
+        expect(screen.getByText(/SALDO: 300 \$/i)).toBeInTheDocument();
     });
 });

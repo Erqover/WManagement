@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import '../styles/MainMenu.css';
+import { mapSavesToSlots, getSlotDisplayState } from '../utils/savesLogic';
 
 export default function SaveSlots({ onSelectSlot, onBack }) {
     const [slots, setSlots] = useState({ 1: null, 2: null, 3: null });
@@ -9,11 +10,7 @@ export default function SaveSlots({ onSelectSlot, onBack }) {
         fetch('http://localhost:5000/api/saves')
             .then((res) => res.json())
             .then((data) => {
-                const map = { 1: null, 2: null, 3: null };
-                data.forEach((save) => {
-                    map[save.slot_id] = save;
-                });
-                setSlots(map);
+                setSlots(mapSavesToSlots(data));
             })
             .catch((err) => console.error('Brak połączenia z backendem:', err));
     };
@@ -24,14 +21,15 @@ export default function SaveSlots({ onSelectSlot, onBack }) {
 
     const handleStartSave = async (slotId) => {
         const currentSlot = slots[slotId];
+        const { hasData, isCorrupted } = getSlotDisplayState(currentSlot);
 
         // blokada ładowania uszkodzonego zapisu
-        if (currentSlot && currentSlot.is_valid === false) {
+        if (isCorrupted) {
             return;
         }
 
         // wczytanie slotu
-        if (currentSlot && currentSlot.save_data && currentSlot.updated_at) {
+        if (hasData) {
             onSelectSlot(currentSlot);
             return;
         }
@@ -108,8 +106,7 @@ export default function SaveSlots({ onSelectSlot, onBack }) {
                     {[1, 2, 3].map((id) => {
                         const save = slots[id];
                         const isConfirming = confirmingSlot === id;
-                        const hasData = Boolean(save && save.save_data && save.updated_at);
-                        const isCorrupted = Boolean(hasData && save.is_valid === false);
+                        const { hasData, isCorrupted, statusText } = getSlotDisplayState(save);
 
                         return (
                             <div key={id} className="slot-row">
@@ -131,11 +128,7 @@ export default function SaveSlots({ onSelectSlot, onBack }) {
                                             marginTop: '6px',
                                         }}
                                     >
-                                        {isCorrupted
-                                            ? '[!] BŁĄD SUMY KONTROLNEJ — ZAPIS USZKODZONY'
-                                            : hasData
-                                                ? `DZIEŃ: ${save.save_data.day} | SALDO: ${save.save_data.money} $`
-                                                : '[ PUSTY SLOT ]'}
+                                        {statusText}
                                     </div>
                                 </button>
 

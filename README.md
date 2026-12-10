@@ -58,3 +58,10 @@ Wizualna koncepcja interfejsu została podzielona na trzy główne ekrany:
 
 ## Uruchomienie aplikacji
 `npm run dev`
+
+## Testy
+* **Testy UAT:** `npx playwright test` w /frontend
+* **Testy wydajnościowe:** `node tests/performance/load.test.js` w /backend
+* **Testy integracyjne (backend):** `npx vitest run tests/integration` w /backend
+* **Testy komomponentowe (frontend):** `npx vitest run tests/integration` w /frontend
+* **Testy jednostkowe:** `npx vitest run tests/unit` w /frontend

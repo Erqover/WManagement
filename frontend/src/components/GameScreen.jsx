@@ -3,81 +3,12 @@ import '../styles/GameScreen.css';
 import Clock from './Clock';
 import Summary from './Summary';
 
-const getGameDateObj = (dayNumber) => {
-    const date = new Date(2026, 10, 12); // data startiwa dla dnia 1
-    date.setDate(date.getDate() + (dayNumber - 1));
-    return date;
-};
-
-const formatDate = (dateObj) => {
-    const day = String(dateObj.getDate()).padStart(2, '0');
-    const month = String(dateObj.getMonth() + 1).padStart(2, '0');
-    const year = dateObj.getFullYear();
-    return `${day}.${month}.${year}`;
-};
-
-// hardcodowane manifesty
-const MANIFEST_TEMPLATES = [
-    {
-        carrier: 'CHEM-TRANS',
-        items: '20x Acid, 10x Solvents',
-        declaredQty: 30,
-        actualQty: 30,
-        expDate: new Date(2026, 9, 24),
-        hasSignature: false,
-    },
-    {
-        carrier: 'BIO-LOGISTIC',
-        items: '15x Chlorine Drums',
-        declaredQty: 15,
-        actualQty: 15,
-        expDate: new Date(2027, 2, 15),
-        hasSignature: true,
-    },
-    {
-        carrier: 'NORD-CHEM',
-        items: '12x Mercury Vials',
-        declaredQty: 12,
-        actualQty: 9,
-        expDate: new Date(2027, 5, 1),
-        hasSignature: true,
-    },
-    {
-        carrier: 'ALFA-CARGO',
-        items: '40x Neutralizer',
-        declaredQty: 40,
-        actualQty: 40,
-        expDate: new Date(2027, 0, 10),
-        hasSignature: true,
-    },
-];
-
-const getManifestByIndex = (index) => {
-    const template = MANIFEST_TEMPLATES[index % MANIFEST_TEMPLATES.length];
-    return {
-        ...template,
-        id: `#${903 + index}-CH`, // generowanie numeru manifestu
-    };
-};
-
-const validateManifest = (manifest, currentGameDate) => {
-    const errors = [];
-
-    if (manifest.expDate < currentGameDate) {
-        errors.push('PRZETERMINOWANY TOWAR');
-    }
-    if (manifest.declaredQty !== manifest.actualQty) {
-        errors.push(`NIEZGODNA ILOŚĆ (${manifest.actualQty}/${manifest.declaredQty})`);
-    }
-    if (!manifest.hasSignature) {
-        errors.push('BRAK PODPISU');
-    }
-
-    return {
-        isValid: errors.length === 0,
-        errors,
-    };
-};
+import {
+    getGameDateObj,
+    formatDate,
+    getManifestByIndex,
+    validateManifest,
+} from '../utils/gameLogic';
 
 export default function GameScreen({ saveData, onBackToMenu }) {
     //Do obslugi Summary po zakonczeniu dnia
