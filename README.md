@@ -48,6 +48,7 @@ Wizualna koncepcja interfejsu została podzielona na trzy główne ekrany:
 - generowanie grafiki
 - generowanie stylów css
 - wyszukiwanie informacji
+- utworzenie testów
 
 ## HighFi Mockups i User Flow wykonywane w Figma:
 * **Mockup:** https://www.figma.com/design/dRMn49f1CpqYTapDuNnH93/ChemZero---UI-UX?t=yofow5wUgrAaRK6S-1
@@ -64,4 +65,5 @@ Wizualna koncepcja interfejsu została podzielona na trzy główne ekrany:
 * **Testy wydajnościowe:** `node tests/performance/load.test.js` w /backend
 * **Testy integracyjne (backend):** `npx vitest run tests/integration` w /backend
 * **Testy komomponentowe (frontend):** `npx vitest run tests/integration` w /frontend
-* **Testy jednostkowe:** `npx vitest run tests/unit` w /frontend
+* **Testy jednostkowe:** `npx vitest run tests/unit` w /frontend oraz /backend
+* **Testy jednostkowe (rust-wasm):** `cargo test && wasm-pack test --node` w /wasm_rust/saves
